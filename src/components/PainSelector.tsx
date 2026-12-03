@@ -7,43 +7,64 @@ interface PainSelectorProps {
   onSelect: (pain: string) => void;
 }
 
+const hues: Record<string, string> = {
+  leads: '#ffb020',
+  support: '#e879f9',
+  reports: '#22d3ee'
+};
+
+const examples = [
+  'Менеджеры получают заявки на почту и вручную переносят их в таблицу, заявки теряются',
+  'Каждый вечер свожу таблицу продаж из трёх файлов и отправляю руководителю',
+  'Клиенты пишут одни и те же вопросы в чат, операторы отвечают по шаблону вручную'
+];
+
 export default function PainSelector({ onSelect }: PainSelectorProps) {
   const [custom, setCustom] = useState('');
 
   return (
     <div className="space-y-6">
-      <div className="text-center">
-        <h2 className="text-2xl font-semibold text-slate-900 dark:text-white mb-2">
-          Какую боль автоматизируем?
-        </h2>
-        <p className="text-slate-600 dark:text-slate-300">
-          Карточки — готовые примеры с разным содержанием. Или опишите свой процесс — схема соберётся под ваш текст
+      <div className="text-center space-y-2">
+        <div className="kicker">шаг 1 · вход в цех</div>
+        <h2 className="display text-2xl sm:text-3xl text-sand">Какую боль автоматизируем?</h2>
+        <p className="text-cool">
+          Карточки — готовые примеры с разным содержанием. Или опишите свой процесс — схема
+          соберётся под ваш текст
         </p>
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
-        {scenarios.map((s) => (
+        {scenarios.map((s, i) => (
           <button
             key={s.id}
             onClick={() => onSelect(s.id)}
-            className="p-6 bg-white dark:bg-slate-800 rounded-lg shadow-md hover:shadow-lg transition-shadow text-left"
+            className="card card-hover p-5 text-left reveal"
+            style={{ animationDelay: `${i * 90}ms` }}
           >
-            <div className="text-4xl mb-3">{s.icon}</div>
-            <h3 className="text-lg font-semibold text-slate-900 dark:text-white mb-2">
-              {s.title}
-            </h3>
-            <p className="text-sm text-slate-600 dark:text-slate-400">
-              {s.description}
-            </p>
+            <div className="flex items-center justify-between mb-3">
+              <span
+                className="w-11 h-11 rounded-xl flex items-center justify-center text-2xl"
+                style={{
+                  background: `${hues[s.id]}1a`,
+                  border: `1px solid ${hues[s.id]}66`,
+                  boxShadow: `0 0 18px ${hues[s.id]}22`
+                }}
+              >
+                {s.icon}
+              </span>
+              <span className="font-mono text-xs text-cool">0{i + 1}</span>
+            </div>
+            <h3 className="display text-lg text-sand mb-2">{s.title}</h3>
+            <p className="text-sm text-cool mb-3">{s.description}</p>
+            <div className="font-mono text-xs" style={{ color: hues[s.id] }}>
+              {s.roiDefaults.opsPerDay} опер./день · {s.roiDefaults.minutesPerOp} мин
+            </div>
           </button>
         ))}
       </div>
 
-      <div className="pt-2">
-        <label
-          htmlFor="custom-pain"
-          className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-2"
-        >
+      <div className="card p-5 space-y-3">
+        <label htmlFor="custom-pain" className="block text-sm font-semibold text-sand">
           Свой процесс своими словами
         </label>
         <textarea
@@ -51,17 +72,29 @@ export default function PainSelector({ onSelect }: PainSelectorProps) {
           value={custom}
           onChange={(e) => setCustom(e.currentTarget.value)}
           placeholder="Например: менеджеры получают заявки на почту и вручную переносят их в таблицу, из-за этого заявки теряются..."
-          className="w-full p-4 border border-slate-300 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white resize-none"
+          className="input resize-none"
           rows={3}
         />
-        <div className="flex items-center justify-between gap-3 mt-2">
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            По этому описанию AI соберёт персональный пайплайн: схема, симуляция и расчёт будут построены именно под ваш текст
+        <div className="flex flex-wrap gap-2">
+          {examples.map((ex, i) => (
+            <button
+              key={i}
+              onClick={() => setCustom(ex)}
+              className="chip hover:chip-on transition-colors"
+            >
+              пример {i + 1}
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-xs text-cool">
+            По описанию соберётся персональный пайплайн: схема, симуляция и расчёт — под ваш
+            текст · {custom.trim().length} симв.
           </p>
           <button
-            onClick={() => custom.trim() && onSelect(custom.trim())}
-            disabled={!custom.trim()}
-            className="shrink-0 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 dark:disabled:bg-slate-700 disabled:text-slate-500 text-white rounded-lg font-semibold transition-colors"
+            onClick={() => custom.trim().length >= 10 && onSelect(custom.trim())}
+            disabled={custom.trim().length < 10}
+            className="btn btn-primary shrink-0"
           >
             Построить мою схему →
           </button>
