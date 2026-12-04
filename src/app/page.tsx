@@ -117,7 +117,7 @@ export default function Home() {
     setRuns((prev) => prev.map((r) => (r.id === id ? { ...r, status: 'доставлен', savings } : r)));
 
   return (
-    <main className="container mx-auto px-4 py-8 max-w-6xl space-y-8">
+    <main className="container mx-auto px-4 pt-8 pb-28 max-w-6xl space-y-8">
       {stage === 'pain' && !loading && (
         <section className="text-center space-y-4 reveal">
           <div className="kicker">MOX · тестовое · AI-first developer</div>

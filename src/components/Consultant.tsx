@@ -97,14 +97,15 @@ export default function Consultant() {
     <>
       <button
         onClick={() => setOpen((v) => !v)}
-        className="fixed bottom-5 right-5 z-40 btn btn-primary !rounded-full !px-4 !py-3 shadow-[0_10px_30px_rgba(255,122,24,0.4)]"
+        className="fixed bottom-4 right-4 z-40 btn btn-primary !rounded-full !px-3 !py-3 sm:!px-4 shadow-[0_10px_30px_rgba(255,122,24,0.4)]"
         aria-label="Открыть консультанта"
       >
-        💬 спросить цех
+        <span className="sm:hidden text-lg leading-none">💬</span>
+        <span className="hidden sm:inline">💬 спросить цех</span>
       </button>
 
       {open && (
-        <div className="fixed bottom-20 right-5 z-40 w-[calc(100vw-2.5rem)] max-w-sm card p-4 stage-in flex flex-col gap-3 max-h-[70vh]">
+        <div className="fixed bottom-20 right-4 z-40 w-[calc(100vw-2rem)] max-w-sm card p-4 stage-in flex flex-col gap-3 max-h-[70vh]">
           <div className="flex items-center justify-between">
             <span className="kicker">консультант · шаблоны, без LLM</span>
             <button className="btn btn-ghost !px-2 !py-1 text-xs" onClick={() => setOpen(false)}>✕</button>
