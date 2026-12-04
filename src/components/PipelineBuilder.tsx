@@ -45,7 +45,10 @@ export default function PipelineBuilder({ scenario, source, onNext }: PipelineBu
         <h2 className="display text-2xl sm:text-3xl text-sand">
           {scenario.icon} {scenario.title}
         </h2>
-        <span className="chip" style={{ borderColor: `${sourceHue}88`, color: sourceHue }}>
+        <span
+          className="chip !whitespace-normal max-w-full text-center px-3 py-1"
+          style={{ borderColor: `${sourceHue}88`, color: sourceHue }}
+        >
           {sourceNote}
         </span>
       </div>
@@ -115,4 +118,4 @@ export default function PipelineBuilder({ scenario, source, onNext }: PipelineBu
       )}
     </div>
   );
-}
+}ы

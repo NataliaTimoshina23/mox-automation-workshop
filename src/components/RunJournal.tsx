@@ -18,6 +18,8 @@ const filters = [
   { id: 'custom', label: 'свои' }
 ];
 
+const sourceLabel = (s: string) => (s === 'preset' ? 'эталон' : s === 'template' ? 'шаблон' : s);
+
 export default function RunJournal({ runs, onDelete, onRestore, onEditNote }: RunJournalProps) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
@@ -92,23 +94,23 @@ export default function RunJournal({ runs, onDelete, onRestore, onEditNote }: Ru
         {visible.map((r) => (
           <div
             key={r.id}
-            className="grid grid-cols-[auto_1fr_auto] sm:grid-cols-[110px_1fr_110px_110px_40px] items-center gap-3 px-4 py-3 hover:bg-[rgba(34,211,238,0.04)] cursor-pointer transition-colors"
+            className="px-4 py-3 grid grid-cols-[1fr_auto] sm:grid-cols-[110px_1fr_110px_110px_40px] items-center gap-x-3 gap-y-1.5 sm:gap-3 hover:bg-[rgba(34,211,238,0.04)] cursor-pointer transition-colors"
             onClick={() => {
               setOpenId(r.id);
               setNoteDraft(r.note);
             }}
           >
-            <span className="font-mono text-xs text-cool">{r.ts}</span>
-            <span className="text-sm text-sand truncate">
-              {r.title}{' '}
-              <span className="chip ml-1">{r.source === 'preset' ? 'эталон' : r.source === 'template' ? 'шаблон' : r.source}</span>
+            <span className="hidden sm:block font-mono text-xs text-cool">{r.ts}</span>
+            <span className="min-w-0 text-sm text-sand truncate">
+              {r.title}
+              <span className="chip ml-1 hidden sm:inline-flex">{sourceLabel(r.source)}</span>
             </span>
             <span className="font-mono text-sm text-spark text-right">{fmtMoney(r.savings)}</span>
             <span className={`chip hidden sm:inline-flex justify-self-end ${r.status === 'доставлен' ? 'chip-on' : ''}`}>
               {r.status}
             </span>
             <button
-              className="btn btn-bad !px-2 !py-1 text-xs justify-self-end"
+              className="btn btn-bad !px-2 !py-1 text-xs justify-self-end row-start-2 col-start-2 sm:row-auto sm:col-auto"
               onClick={(e) => {
                 e.stopPropagation();
                 remove(r.id);
@@ -117,6 +119,11 @@ export default function RunJournal({ runs, onDelete, onRestore, onEditNote }: Ru
             >
               ✕
             </button>
+            <span className="sm:hidden row-start-2 col-start-1 flex items-center gap-2 font-mono text-xs text-cool min-w-0">
+              <span className="truncate">{r.ts}</span>
+              <span className="chip shrink-0">{sourceLabel(r.source)}</span>
+              <span className={`chip shrink-0 ${r.status === 'доставлен' ? 'chip-on' : ''}`}>{r.status}</span>
+            </span>
           </div>
         ))}
       </div>
@@ -129,7 +136,7 @@ export default function RunJournal({ runs, onDelete, onRestore, onEditNote }: Ru
               <div>
                 <div className="kicker">запись {open.id}</div>
                 <h3 className="display text-lg text-sand">{open.title}</h3>
-                <div className="font-mono text-xs text-cool mt-1">{open.ts} · {open.source}</div>
+                <div className="font-mono text-xs text-cool mt-1">{open.ts} · {sourceLabel(open.source)}</div>
               </div>
               <button className="btn btn-ghost !px-3 !py-1" onClick={() => setOpenId(null)}>✕</button>
             </div>
@@ -161,10 +168,12 @@ export default function RunJournal({ runs, onDelete, onRestore, onEditNote }: Ru
       )}
 
       {removed && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] card border-spark/60 px-4 py-3 flex items-center gap-3 stage-in">
-          <span className="text-sm text-sand">Запись {removed.id} удалена</span>
+        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[70] card border-spark/60 px-4 py-2.5 flex items-center gap-3 stage-in max-w-[calc(100vw-2rem)]">
+          <span className="text-sm text-sand whitespace-nowrap truncate">
+            Запись <span className="font-mono">{removed.id}</span> удалена
+          </span>
           <button
-            className="btn btn-ghost !py-1 !px-3 text-sm"
+            className="btn btn-ghost !py-1 !px-3 text-sm shrink-0"
             onClick={() => {
               onRestore(removed);
               setRemoved(null);

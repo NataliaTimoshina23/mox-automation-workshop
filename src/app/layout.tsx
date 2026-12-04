@@ -36,7 +36,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <div className="bg-grain" aria-hidden />
         <SiteNav />
         <div className="flex-1 pt-14">{children}</div>
-        <footer className="border-t border-line py-6 mt-12">
+        <footer className="border-t border-line pt-6 pb-24 sm:pb-6 mt-12">
           <div className="container mx-auto px-4 max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-cool">
             <div>
               ⚙️ <span className="font-semibold text-sand">Цех автоматизации</span> · Наталья
