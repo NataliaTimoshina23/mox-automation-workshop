@@ -48,35 +48,65 @@ const SCHEMA_PROMPT = [
   'validationNote (строка: почему здесь нужна проверка человеком),',
   'roiDefaults: {opsPerDay: число, minutesPerOp: число}, opsLabel (строка), minutesLabel (строка),',
   'telegramIntro (строка: одна строка с эмодзи для сообщения).',
+  'ОБЯЗАТЕЛЬНО: каждый объект validation содержит непустой value с правдоподобными демо-данными (название компании, имя человека, телефон или email).',
+  'ОБЯЗАТЕЛЬНО: каждый объект pipeline содержит непустой description, каждый log — непустой text.',
   'Логи и поля должны относиться к конкретному процессу из описания. Язык — русский.'
 ].join('\n');
 
+const asStr = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+const demoValues = ['ООО «Ромашка»', 'Иван Петров', '+7 (999) 123-45-67', 'ivan@example.com'];
+
 function parseScenario(raw: string, text: string): Scenario {
   const clean = raw.replace(/```json/gi, '').replace(/```/g, '').trim();
-  const parsed = JSON.parse(clean) as Partial<Scenario>;
+  const parsed = JSON.parse(clean) as Record<string, unknown>;
   const base = scenarios[0];
+
+  const rawPipeline = Array.isArray(parsed.pipeline) ? parsed.pipeline : [];
+  const pipeline = rawPipeline.length === 4
+    ? rawPipeline.map((e: Record<string, unknown>, i: number) => ({
+        label: asStr(e?.label) || `Узел ${i + 1}`,
+        description: asStr(e?.description) || asStr(e?.desc) || 'шаг сценария',
+        icon: asStr(e?.icon) || '⚙️'
+      }))
+    : base.pipeline;
+
+  const rawLogs = Array.isArray(parsed.logs) ? parsed.logs : [];
+  let logs = rawLogs.length >= 5
+    ? rawLogs.map((e: Record<string, unknown>) => ({
+        text: asStr(e?.text) || asStr(e?.message) || 'шаг выполнен',
+        kind: (['info', 'error', 'ok'].includes(asStr(e?.kind)) ? asStr(e?.kind) : 'info') as 'info' | 'error' | 'ok'
+      }))
+    : [...base.logs];
+  if (!logs.some((l) => l.kind === 'error')) {
+    logs = logs.map((l, i) => (i === Math.floor(logs.length / 2) ? { ...l, kind: 'error' as const } : l));
+  }
+
+  const rawValidation = Array.isArray(parsed.validation) ? parsed.validation : [];
+  const validation = rawValidation.length >= 3
+    ? rawValidation.map((e: Record<string, unknown>, i: number) => ({
+        label: asStr(e?.label) || asStr(e?.name) || `Поле ${i + 1}`,
+        value: asStr(e?.value) || asStr(e?.text) || asStr(e?.val) || demoValues[i % demoValues.length]
+      }))
+    : base.validation;
+
+  const rawRoi = (parsed.roiDefaults ?? {}) as Record<string, unknown>;
 
   return {
     id: 'custom',
-    title: typeof parsed.title === 'string' ? parsed.title : 'Сценарий по вашему описанию',
-    icon: typeof parsed.icon === 'string' ? parsed.icon : '🧩',
-    description: typeof parsed.description === 'string' ? parsed.description : short(text, 100),
-    pipeline: Array.isArray(parsed.pipeline) && parsed.pipeline.length === 4
-      ? (parsed.pipeline as Scenario['pipeline'])
-      : base.pipeline,
-    logs: Array.isArray(parsed.logs) && parsed.logs.length >= 5
-      ? (parsed.logs as Scenario['logs'])
-      : base.logs,
-    validation: Array.isArray(parsed.validation) && parsed.validation.length >= 3
-      ? (parsed.validation as Scenario['validation'])
-      : base.validation,
-    validationNote: typeof parsed.validationNote === 'string' ? parsed.validationNote : base.validationNote,
-    roiDefaults: parsed.roiDefaults && typeof parsed.roiDefaults.opsPerDay === 'number'
-      ? parsed.roiDefaults
-      : base.roiDefaults,
-    opsLabel: typeof parsed.opsLabel === 'string' ? parsed.opsLabel : base.opsLabel,
-    minutesLabel: typeof parsed.minutesLabel === 'string' ? parsed.minutesLabel : base.minutesLabel,
-    telegramIntro: typeof parsed.telegramIntro === 'string' ? parsed.telegramIntro : '🧩 Сценарий по вашему описанию'
+    title: asStr(parsed.title) || 'Сценарий по вашему описанию',
+    icon: asStr(parsed.icon) || '🧩',
+    description: asStr(parsed.description) || short(text, 100),
+    pipeline,
+    logs,
+    validation,
+    validationNote: asStr(parsed.validationNote) || base.validationNote,
+    roiDefaults: {
+      opsPerDay: Number(rawRoi.opsPerDay) > 0 ? Number(rawRoi.opsPerDay) : base.roiDefaults.opsPerDay,
+      minutesPerOp: Number(rawRoi.minutesPerOp) > 0 ? Number(rawRoi.minutesPerOp) : base.roiDefaults.minutesPerOp
+    },
+    opsLabel: asStr(parsed.opsLabel) || base.opsLabel,
+    minutesLabel: asStr(parsed.minutesLabel) || base.minutesLabel,
+    telegramIntro: asStr(parsed.telegramIntro) || '🧩 Сценарий по вашему описанию'
   };
 }
 

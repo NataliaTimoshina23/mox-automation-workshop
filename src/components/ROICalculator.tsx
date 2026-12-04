@@ -11,7 +11,9 @@ interface ROICalculatorProps {
 }
 
 type SendStatus = 'idle' | 'sending' | 'ok' | 'error';
-type ClaimState = 'idle' | 'opened' | 'busy' | 'ok' | 'err';
+type ClaimState = 'idle' | 'busy' | 'ok' | 'err';
+
+const BOT_USERNAME = '@mox_workshop_demo_bot';
 
 const Stepper = ({
   value,
@@ -58,6 +60,7 @@ export default function ROICalculator({ scenario, runId, onDelivered }: ROICalcu
   const [claim, setClaim] = useState<ClaimState>('idle');
   const [claimMsg, setClaimMsg] = useState('');
   const [copied, setCopied] = useState(false);
+  const [copiedBot, setCopiedBot] = useState(false);
 
   const effOps = ops * (nights ? 1.15 : 1);
   const manualH = (effOps * minutes / 60) * workdays;
@@ -128,6 +131,16 @@ export default function ROICalculator({ scenario, runId, onDelivered }: ROICalcu
       a.download = 'raschet-avtomatizacii.md';
       a.click();
       URL.revokeObjectURL(a.href);
+    }
+  };
+
+  const copyBot = async () => {
+    try {
+      await navigator.clipboard.writeText(BOT_USERNAME);
+      setCopiedBot(true);
+      setTimeout(() => setCopiedBot(false), 2500);
+    } catch {
+      setCopiedBot(false);
     }
   };
 
@@ -309,26 +322,19 @@ export default function ROICalculator({ scenario, runId, onDelivered }: ROICalcu
           <div className="card p-4 space-y-3 border-flow/40">
             <div className="text-sm text-cool">
               Хотите сообщение <span className="text-sand font-semibold">себе</span>, а не автору?
-              Откройте чат демо-бота, нажмите /start — и сервер отправит этот расчёт в ваш чат.
-              Никаких личных данных вводить не нужно.
+              Откройте Telegram, найдите поиском бота <span className="font-mono text-flow">{BOT_USERNAME}</span> и
+              отправьте ему команду <span className="font-mono text-sand">/start</span>. Затем нажмите кнопку ниже —
+              сервер найдёт ваш /start и доставит расчёт в ваш чат. Ссылка t.me в России может не открываться
+              без VPN, поэтому ищите бота поиском внутри Telegram.
             </div>
-            {claim === 'idle' && (
-              <button
-                className="btn btn-ghost w-full"
-                onClick={() => {
-                  window.open('https://t.me/mox_workshop_demo_bot', '_blank');
-                  setClaim('opened');
-                  setClaimMsg('Чат открыт: нажмите /start, затем кнопку ниже.');
-                }}
-              >
-                📨 Открыть чат бота
+            <div className="flex flex-col sm:flex-row gap-2">
+              <button className="btn btn-ghost flex-1" onClick={copyBot}>
+                {copiedBot ? '✓ Username скопирован' : '📋 Скопировать username бота'}
               </button>
-            )}
-            {claim !== 'idle' && (
-              <button className="btn btn-ai w-full" onClick={claimToMe} disabled={claim === 'busy'}>
-                {claim === 'busy' ? '⏳ Ищем ваш /start...' : 'Я нажал(а) /start — отправить мне'}
+              <button className="btn btn-ai flex-1" onClick={claimToMe} disabled={claim === 'busy'}>
+                {claim === 'busy' ? '⏳ Ищем ваш /start...' : 'Я отправил(а) /start — отправить мне'}
               </button>
-            )}
+            </div>
             {claimMsg && (
               <div className={`text-center text-sm ${claim === 'ok' ? 'text-ok' : claim === 'err' ? 'text-bad' : 'text-cool'}`}>
                 {claimMsg}
