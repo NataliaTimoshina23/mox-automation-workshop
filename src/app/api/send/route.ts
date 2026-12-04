@@ -1,7 +1,7 @@
-import { NextResponse } from 'next/server';
+﻿import { NextResponse } from 'next/server';
 
 export async function POST(request: Request) {
-  let payload: { text?: string };
+  let payload: { text?: string; chatId?: string };
   try {
     payload = await request.json();
   } catch {
@@ -13,12 +13,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Поле text обязательно' }, { status: 400 });
   }
 
+  if (payload.chatId !== undefined && !/^\d{5,15}$/.test(payload.chatId)) {
+    return NextResponse.json({ error: 'Некорректный chatId' }, { status: 400 });
+  }
+
   const token = process.env.TELEGRAM_BOT_TOKEN;
-  const chatId = process.env.TELEGRAM_CHAT_ID;
+  const chatId = payload.chatId ?? process.env.TELEGRAM_CHAT_ID;
 
   if (!token || !chatId) {
     return NextResponse.json(
-      { error: 'Сервер не сконфигурированы: нет TELEGRAM_BOT_TOKEN или TELEGRAM_CHAT_ID' },
+      { error: 'Сервер не сконфигурирован: нет TELEGRAM_BOT_TOKEN или TELEGRAM_CHAT_ID' },
       { status: 500 }
     );
   }
@@ -28,7 +32,7 @@ export async function POST(request: Request) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ chat_id: chatId, text }),
-      signal: AbortSignal.timeout(10000),
+      signal: AbortSignal.timeout(10_000)
     });
 
     const data = await response.json().catch(() => null);

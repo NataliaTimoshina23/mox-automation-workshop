@@ -1,11 +1,11 @@
-'use client';
+﻿'use client';
 
 import { useEffect, useState } from 'react';
 import { Scenario } from '@/lib/scenarios';
 
 interface PipelineBuilderProps {
   scenario: Scenario;
-  source: 'preset' | 'gemini' | 'template';
+  source: 'preset' | 'gemini' | 'gigachat' | 'template';
   onNext: () => void;
 }
 
@@ -27,13 +27,16 @@ export default function PipelineBuilder({ scenario, source, onNext }: PipelineBu
   }, [step, steps.length]);
 
   const sourceNote =
-    source === 'gemini'
+    source === 'gigachat'
+      ? 'схема сгенерирована моделью GigaChat по вашему описанию'
+      : source === 'gemini'
       ? 'схема сгенерирована моделью Gemini по вашему описанию'
       : source === 'template'
       ? 'ключ LLM не подключён: схема собрана шаблонным генератором по вашему описанию'
       : 'эталонная схема для выбранной боли';
 
-  const sourceHue = source === 'gemini' ? '#e879f9' : source === 'template' ? '#ffb020' : '#9fb3cd';
+  const sourceHue =
+    source === 'gigachat' || source === 'gemini' ? '#e879f9' : source === 'template' ? '#ffb020' : '#9fb3cd';
 
   return (
     <div className="space-y-6">

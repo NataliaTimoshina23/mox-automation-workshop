@@ -1,4 +1,4 @@
-export type RunStatus = 'рассчитан' | 'доставлен';
+﻿export type RunStatus = 'рассчитан' | 'доставлен';
 
 export interface Run {
   id: string;
@@ -6,7 +6,7 @@ export interface Run {
   ts: string;
   scenarioId: string;
   title: string;
-  source: 'preset' | 'gemini' | 'template';
+  source: string;
   savings: number;
   status: RunStatus;
   note: string;

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useEffect, useRef, useState } from 'react';
 import { Scenario, scenarios } from '@/lib/scenarios';
@@ -9,9 +9,10 @@ import PipelineSimulator from '@/components/PipelineSimulator';
 import OutputValidator from '@/components/OutputValidator';
 import ROICalculator from '@/components/ROICalculator';
 import RunJournal from '@/components/RunJournal';
+import Consultant from '@/components/Consultant';
 
 type Stage = 'pain' | 'pipeline' | 'simulate' | 'validate' | 'roi';
-type Source = 'preset' | 'gemini' | 'template';
+type Source = 'preset' | 'gemini' | 'gigachat' | 'template';
 
 const stageOrder: Stage[] = ['pain', 'pipeline', 'simulate', 'validate', 'roi'];
 
@@ -192,6 +193,7 @@ export default function Home() {
       </div>
 
       <RunJournal runs={runs} onDelete={deleteRun} onRestore={restoreRun} onEditNote={editNote} />
+      <Consultant />
     </main>
   );
 }

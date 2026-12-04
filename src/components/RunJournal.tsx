@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useMemo, useState } from 'react';
 import { Run, fmtMoney } from '@/lib/journal';
@@ -101,7 +101,7 @@ export default function RunJournal({ runs, onDelete, onRestore, onEditNote }: Ru
             <span className="font-mono text-xs text-cool">{r.ts}</span>
             <span className="text-sm text-sand truncate">
               {r.title}{' '}
-              <span className="chip ml-1">{r.source === 'preset' ? 'эталон' : r.source === 'gemini' ? 'gemini' : 'шаблон'}</span>
+              <span className="chip ml-1">{r.source === 'preset' ? 'эталон' : r.source === 'template' ? 'шаблон' : r.source}</span>
             </span>
             <span className="font-mono text-sm text-spark text-right">{fmtMoney(r.savings)}</span>
             <span className={`chip hidden sm:inline-flex justify-self-end ${r.status === 'доставлен' ? 'chip-on' : ''}`}>

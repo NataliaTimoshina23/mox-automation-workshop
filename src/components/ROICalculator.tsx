@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useState } from 'react';
 import { Scenario } from '@/lib/scenarios';
@@ -11,6 +11,7 @@ interface ROICalculatorProps {
 }
 
 type SendStatus = 'idle' | 'sending' | 'ok' | 'error';
+type ClaimState = 'idle' | 'opened' | 'busy' | 'ok' | 'err';
 
 const Stepper = ({
   value,
@@ -54,6 +55,8 @@ export default function ROICalculator({ scenario, runId, onDelivered }: ROICalcu
   const [nights, setNights] = useState(false);
   const [status, setStatus] = useState<SendStatus>('idle');
   const [statusText, setStatusText] = useState('');
+  const [claim, setClaim] = useState<ClaimState>('idle');
+  const [claimMsg, setClaimMsg] = useState('');
   const [copied, setCopied] = useState(false);
 
   const effOps = ops * (nights ? 1.15 : 1);
@@ -63,6 +66,16 @@ export default function ROICalculator({ scenario, runId, onDelivered }: ROICalcu
   const savedH = manualH - autoH - verifyH;
   const savings = Math.round(savedH * rate);
   const cumulative = savings * horizon;
+
+  const messageText = [
+    scenario.telegramIntro,
+    '',
+    `Процесс: ${scenario.description}`,
+    `Схема: ${scenario.pipeline.map((p) => p.label).join(' → ')}`,
+    '',
+    `📊 Экономия: ${fmtMoney(savings)}/мес · за ${horizon} мес: ${fmtMoney(cumulative)}`,
+    `Формула: ${effOps.toFixed(0)} опер. × ${minutes} мин × ${workdays} дн. × ${coverage}% × (1−${overhead}%) × ${rate} ₽/ч`
+  ].join('\n');
 
   const reset = () => {
     setOps(scenario.roiDefaults.opsPerDay);
@@ -125,22 +138,12 @@ export default function ROICalculator({ scenario, runId, onDelivered }: ROICalcu
       const response = await fetch('/api/send', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          text: [
-            scenario.telegramIntro,
-            '',
-            `Процесс: ${scenario.description}`,
-            `Схема: ${scenario.pipeline.map((p) => p.label).join(' → ')}`,
-            '',
-            `📊 Экономия: ${fmtMoney(savings)}/мес · за ${horizon} мес: ${fmtMoney(cumulative)}`,
-            `Формула: ${effOps.toFixed(0)} опер. × ${minutes} мин × ${workdays} дн. × ${coverage}% × (1−${overhead}%) × ${rate} ₽/ч`
-          ].join('\n')
-        })
+        body: JSON.stringify({ text: messageText })
       });
       const data = await response.json().catch(() => ({}));
       if (response.ok) {
         setStatus('ok');
-        setStatusText('✅ Сообщение доставлено в Telegram — проверьте чат с ботом!');
+        setStatusText('✅ Сообщение доставлено в Telegram автора — демо-бот на связи!');
         if (runId) onDelivered(runId, savings);
       } else {
         setStatus('error');
@@ -149,6 +152,29 @@ export default function ROICalculator({ scenario, runId, onDelivered }: ROICalcu
     } catch {
       setStatus('error');
       setStatusText('❌ Сеть недоступна');
+    }
+  };
+
+  const claimToMe = async () => {
+    setClaim('busy');
+    setClaimMsg('Ищем ваш /start...');
+    try {
+      const c = await fetch('/api/claim');
+      const cd = await c.json().catch(() => ({}));
+      if (!c.ok) throw new Error(cd.error ?? 'не нашли /start');
+      const response = await fetch('/api/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: messageText, chatId: cd.chatId })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error ?? `Ошибка ${response.status}`);
+      setClaim('ok');
+      setClaimMsg('✅ Демо-сообщение у вас в Telegram — проверьте чат с ботом!');
+      if (runId) onDelivered(runId, savings);
+    } catch (e) {
+      setClaim('err');
+      setClaimMsg(`❌ ${(e as Error).message}`);
     }
   };
 
@@ -279,6 +305,37 @@ export default function ROICalculator({ scenario, runId, onDelivered }: ROICalcu
               {statusText}
             </div>
           )}
+
+          <div className="card p-4 space-y-3 border-flow/40">
+            <div className="text-sm text-cool">
+              Хотите сообщение <span className="text-sand font-semibold">себе</span>, а не автору?
+              Откройте чат демо-бота, нажмите /start — и сервер отправит этот расчёт в ваш чат.
+              Никаких личных данных вводить не нужно.
+            </div>
+            {claim === 'idle' && (
+              <button
+                className="btn btn-ghost w-full"
+                onClick={() => {
+                  window.open('https://t.me/mox_workshop_demo_bot', '_blank');
+                  setClaim('opened');
+                  setClaimMsg('Чат открыт: нажмите /start, затем кнопку ниже.');
+                }}
+              >
+                📨 Открыть чат бота
+              </button>
+            )}
+            {claim !== 'idle' && (
+              <button className="btn btn-ai w-full" onClick={claimToMe} disabled={claim === 'busy'}>
+                {claim === 'busy' ? '⏳ Ищем ваш /start...' : 'Я нажал(а) /start — отправить мне'}
+              </button>
+            )}
+            {claimMsg && (
+              <div className={`text-center text-sm ${claim === 'ok' ? 'text-ok' : claim === 'err' ? 'text-bad' : 'text-cool'}`}>
+                {claimMsg}
+              </div>
+            )}
+          </div>
+
           <div className="text-center text-xs text-cool">
             Реальная интеграция: запрос идёт через сервер Vercel, поэтому VPN не нужен
           </div>
