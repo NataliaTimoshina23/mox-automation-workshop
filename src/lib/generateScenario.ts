@@ -5,19 +5,15 @@ import { Scenario, scenarios } from './scenarios';
 const short = (text: string, len = 80) =>
   text.length > len ? text.slice(0, len - 3).trimEnd() + '...' : text;
 
-export function buildScenarioFromText(text: string): Scenario {
+const archetype = (text: string): 'leads' | 'support' | 'reports' => {
   const t = text.toLowerCase();
-  const has = (...words: string[]) => words.some((w) => t.includes(w));
+  if (['отчет', 'отчёт', 'свод', 'таблиц', 'excel', 'цифр'].some((w) => t.includes(w))) return 'reports';
+  if (['вопрос', 'поддерж', 'чат', 'консульт', 'клиент'].some((w) => t.includes(w))) return 'support';
+  return 'leads';
+};
 
-  let base: Scenario;
-  if (has('отчет', 'отчёт', 'свод', 'таблиц', 'excel', 'цифр')) {
-    base = scenarios[2];
-  } else if (has('вопрос', 'поддерж', 'чат', 'консульт', 'клиент')) {
-    base = scenarios[1];
-  } else {
-    base = scenarios[0];
-  }
-
+export function buildScenarioFromText(text: string): Scenario {
+  const base = scenarios[archetype(text) === 'reports' ? 2 : archetype(text) === 'support' ? 1 : 0];
   const snippet = short(text, 100);
 
   return {
@@ -48,18 +44,24 @@ const SCHEMA_PROMPT = [
   'validationNote (строка: почему здесь нужна проверка человеком),',
   'roiDefaults: {opsPerDay: число, minutesPerOp: число}, opsLabel (строка), minutesLabel (строка),',
   'telegramIntro (строка: одна строка с эмодзи для сообщения).',
-  'ОБЯЗАТЕЛЬНО: каждый объект validation содержит непустой value с правдоподобными демо-данными (название компании, имя человека, телефон или email).',
+  'ОБЯЗАТЕЛЬНО: каждый объект validation содержит непустой value с правдоподобными ВЫМЫШЛЕННЫМИ демо-данными, относящимися к процессу из описания (название компании, имя человека, телефон или email, суммы, периоды).',
   'ОБЯЗАТЕЛЬНО: каждый объект pipeline содержит непустой description, каждый log — непустой text.',
   'Логи и поля должны относиться к конкретному процессу из описания. Язык — русский.'
 ].join('\n');
 
 const asStr = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
-const demoValues = ['ООО «Ромашка»', 'Иван Петров', '+7 (999) 123-45-67', 'ivan@example.com'];
+
+const demoPools: Record<'leads' | 'support' | 'reports', string[]> = {
+  leads: ['ООО «Ромашка»', 'Иван Петров', '+7 (999) 123-45-67', 'Запрос КП для отдела продаж'],
+  support: ['Вопрос: «Как поменять тариф?»', 'Оператор: Анна Смирнова', 'Источник: БЗ «Тарифы», п.4', 'Черновик подтверждён оператором'],
+  reports: ['Период: вчера, 00:00–24:00', 'Операций: 1 248', 'Сумма: 1 842 000 ₽', 'Вывод: +8% к предыдущему дню']
+};
 
 function parseScenario(raw: string, text: string): Scenario {
   const clean = raw.replace(/```json/gi, '').replace(/```/g, '').trim();
   const parsed = JSON.parse(clean) as Record<string, unknown>;
   const base = scenarios[0];
+  const pool = demoPools[archetype(text)];
 
   const rawPipeline = Array.isArray(parsed.pipeline) ? parsed.pipeline : [];
   const pipeline = rawPipeline.length === 4
@@ -85,7 +87,7 @@ function parseScenario(raw: string, text: string): Scenario {
   const validation = rawValidation.length >= 3
     ? rawValidation.map((e: Record<string, unknown>, i: number) => ({
         label: asStr(e?.label) || asStr(e?.name) || `Поле ${i + 1}`,
-        value: asStr(e?.value) || asStr(e?.text) || asStr(e?.val) || demoValues[i % demoValues.length]
+        value: asStr(e?.value) || asStr(e?.text) || asStr(e?.val) || pool[i % pool.length]
       }))
     : base.validation;
 
@@ -216,23 +218,5 @@ export async function generateWithGigaChat(text: string, authKey: string): Promi
     25_000
   )) as { choices?: { message?: { content?: string } }[] };
   const raw = d?.choices?.[0]?.message?.content ?? '';
-  return parseScenario(raw, text);
-}
-
-export async function generateWithGemini(text: string, key: string): Promise<Scenario> {
-  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${key}`;
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: `${SCHEMA_PROMPT}\nОписание клиента: ${text}` }] }],
-      generationConfig: { temperature: 0.7 }
-    }),
-    signal: AbortSignal.timeout(20_000)
-  });
-  if (!res.ok) throw new Error(`Gemini ответил ${res.status}`);
-  const data = await res.json();
-  const raw: string = data?.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
   return parseScenario(raw, text);
 }

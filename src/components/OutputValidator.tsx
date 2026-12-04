@@ -51,6 +51,9 @@ export default function OutputValidator({ scenario, onNext }: OutputValidatorPro
           Кликните по строке, если значение выглядит подозрительно: отметка уйдёт в
           перегенерацию, а не в отправку
         </p>
+        <p className="text-xs text-cool/80 font-mono">
+          данные вымышленного демо-клиента: показываем механику проверки, а не реального человека
+        </p>
       </div>
 
       <div className="card p-5 space-y-3">

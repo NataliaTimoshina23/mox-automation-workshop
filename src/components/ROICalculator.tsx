@@ -59,7 +59,7 @@ export default function ROICalculator({ scenario, runId, onDelivered }: ROICalcu
   const [statusText, setStatusText] = useState('');
   const [claim, setClaim] = useState<ClaimState>('idle');
   const [claimMsg, setClaimMsg] = useState('');
-  const [copied, setCopied] = useState(false);
+  const [exportMsg, setExportMsg] = useState('');
   const [copiedBot, setCopiedBot] = useState(false);
 
   const effOps = ops * (nights ? 1.15 : 1);
@@ -80,28 +80,8 @@ export default function ROICalculator({ scenario, runId, onDelivered }: ROICalcu
     `Формула: ${effOps.toFixed(0)} опер. × ${minutes} мин × ${workdays} дн. × ${coverage}% × (1−${overhead}%) × ${rate} ₽/ч`
   ].join('\n');
 
-  const reset = () => {
-    setOps(scenario.roiDefaults.opsPerDay);
-    setMinutes(scenario.roiDefaults.minutesPerOp);
-    setRate(500);
-    setWorkdays(22);
-    setCoverage(85);
-    setOverhead(10);
-    setHorizon(6);
-    setNights(false);
-  };
-
-  const randomize = () => {
-    const r = (a: number, b: number) => Math.round(a + Math.random() * (b - a));
-    setOps(r(5, 80));
-    setMinutes(r(3, 60));
-    setRate(r(6, 24) * 50);
-    setCoverage(r(60, 95));
-    setOverhead(r(5, 20));
-  };
-
-  const exportCalc = async () => {
-    const md = [
+  const buildMd = () =>
+    [
       `# Расчёт автоматизации — ${scenario.title}`,
       '',
       `Процесс: ${scenario.description}`,
@@ -120,18 +100,48 @@ export default function ROICalculator({ scenario, runId, onDelivered }: ROICalcu
       `Экономия: ${fmtMoney(savings)}/мес`,
       `За ${horizon} мес: ${fmtMoney(cumulative)}`
     ].join('\n');
+
+  const downloadCalc = () => {
+    const blob = new Blob([buildMd()], { type: 'text/markdown;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `raschet-${scenario.id}.md`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(a.href);
+    setExportMsg(`✓ файл raschet-${scenario.id}.md сохранён в загрузки`);
+    setTimeout(() => setExportMsg(''), 4000);
+  };
+
+  const copyCalc = async () => {
     try {
-      await navigator.clipboard.writeText(md);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
+      await navigator.clipboard.writeText(buildMd());
+      setExportMsg('✓ расчёт скопирован в буфер обмена');
     } catch {
-      const blob = new Blob([md], { type: 'text/markdown' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'raschet-avtomatizacii.md';
-      a.click();
-      URL.revokeObjectURL(a.href);
+      setExportMsg('❌ буфер обмена недоступен — используйте скачивание');
     }
+    setTimeout(() => setExportMsg(''), 4000);
+  };
+
+  const reset = () => {
+    setOps(scenario.roiDefaults.opsPerDay);
+    setMinutes(scenario.roiDefaults.minutesPerOp);
+    setRate(500);
+    setWorkdays(22);
+    setCoverage(85);
+    setOverhead(10);
+    setHorizon(6);
+    setNights(false);
+  };
+
+  const randomize = () => {
+    const r = (a: number, b: number) => Math.round(a + Math.random() * (b - a));
+    setOps(r(5, 80));
+    setMinutes(r(3, 60));
+    setRate(r(6, 24) * 50);
+    setCoverage(r(60, 95));
+    setOverhead(r(5, 20));
   };
 
   const copyBot = async () => {
@@ -197,7 +207,7 @@ export default function ROICalculator({ scenario, runId, onDelivered }: ROICalcu
   return (
     <div className="space-y-6">
       <div className="text-center space-y-2">
-        <div className="kicker">шаг 5 · язык денег</div>
+        <div className="kicker">шаг 5 · расчёт выгоды</div>
         <h2 className="display text-2xl sm:text-3xl text-sand">Выгода автоматизации</h2>
         <p className="text-cool">Все параметры живые: двигайте — расчёт и график меняются сразу</p>
       </div>
@@ -267,10 +277,10 @@ export default function ROICalculator({ scenario, runId, onDelivered }: ROICalcu
           <div className="flex flex-wrap gap-2 pt-1">
             <button className="btn btn-ghost !py-1.5 !px-3 text-sm" onClick={reset}>↺ Сброс</button>
             <button className="btn btn-ghost !py-1.5 !px-3 text-sm" onClick={randomize}>🎲 Случайный профиль</button>
-            <button className="btn btn-ghost !py-1.5 !px-3 text-sm" onClick={exportCalc}>
-              {copied ? '✓ Скопировано' : '⤓ Экспорт расчёта'}
-            </button>
+            <button className="btn btn-ghost !py-1.5 !px-3 text-sm" onClick={downloadCalc}>⤓ Скачать расчёт (.md)</button>
+            <button className="btn btn-ghost !py-1.5 !px-3 text-sm" onClick={copyCalc}>📋 Копировать</button>
           </div>
+          {exportMsg && <div className="text-xs text-ok">{exportMsg}</div>}
         </div>
 
         <div className="space-y-5">
@@ -346,25 +356,6 @@ export default function ROICalculator({ scenario, runId, onDelivered }: ROICalcu
             Реальная интеграция: запрос идёт через сервер Vercel, поэтому VPN не нужен
           </div>
         </div>
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-3">
-        {[
-          { icon: '🛡️', hue: '#22d3ee', title: 'Надёжность через retry', text: 'Сбой в симуляции не уронил сценарий: backoff, повторные попытки и проверка данных после восстановления.' },
-          { icon: '🧑‍⚖️', hue: '#e879f9', title: 'Human-in-the-loop', text: 'Отметки на шаге проверки реально перегенерировали вывод: AI не отправляет ничего без подтверждения человека.' },
-          { icon: '💰', hue: '#ffb020', title: 'Язык денег', text: 'Расчёт открыт и редактируем: часы, ставка, доля автоматизации и накладные на проверку — без магии и скрытых коэффициентов.' }
-        ].map((p, i) => (
-          <div key={i} className="card card-hover p-5 reveal" style={{ animationDelay: `${i * 90}ms` }}>
-            <div
-              className="w-10 h-10 rounded-xl flex items-center justify-center text-xl mb-3"
-              style={{ background: `${p.hue}1a`, border: `1px solid ${p.hue}66` }}
-            >
-              {p.icon}
-            </div>
-            <div className="display text-sand mb-1">{p.title}</div>
-            <p className="text-sm text-cool">{p.text}</p>
-          </div>
-        ))}
       </div>
     </div>
   );

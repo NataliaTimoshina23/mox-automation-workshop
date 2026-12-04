@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { buildScenarioFromText, generateWithGigaChat, generateWithGemini } from '@/lib/generateScenario';
+import { buildScenarioFromText, generateWithGigaChat } from '@/lib/generateScenario';
 
 export async function POST(request: Request) {
   let payload: { text?: string };
@@ -18,7 +18,6 @@ export async function POST(request: Request) {
   }
 
   const errors: string[] = [];
-
   const gigaKey = process.env.GIGACHAT_AUTH_KEY;
   if (gigaKey) {
     try {
@@ -29,18 +28,6 @@ export async function POST(request: Request) {
     }
   } else {
     errors.push('gigachat: нет GIGACHAT_AUTH_KEY в окружении сервера');
-  }
-
-  const gemKey = process.env.GEMINI_API_KEY;
-  if (gemKey) {
-    try {
-      const scenario = await generateWithGemini(text.trim(), gemKey);
-      return NextResponse.json({ scenario, source: 'gemini' });
-    } catch (e) {
-      errors.push(`gemini: ${(e as Error).message}`);
-    }
-  } else {
-    errors.push('gemini: нет GEMINI_API_KEY');
   }
 
   return NextResponse.json({

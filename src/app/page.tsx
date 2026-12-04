@@ -12,7 +12,7 @@ import RunJournal from '@/components/RunJournal';
 import Consultant from '@/components/Consultant';
 
 type Stage = 'pain' | 'pipeline' | 'simulate' | 'validate' | 'roi';
-type Source = 'preset' | 'gemini' | 'gigachat' | 'template';
+type Source = 'preset' | 'gigachat' | 'template';
 
 const stageOrder: Stage[] = ['pain', 'pipeline', 'simulate', 'validate', 'roi'];
 
@@ -130,11 +130,6 @@ export default function Home() {
             восстановлением, проверку вывода AI и расчёт выгоды в рублях. В конце — живая
             доставка в Telegram, а не демка.
           </p>
-          <div className="flex flex-wrap justify-center gap-2">
-            <span className="chip">надёжность через retry</span>
-            <span className="chip">human-in-the-loop</span>
-            <span className="chip">язык денег</span>
-          </div>
         </section>
       )}
 

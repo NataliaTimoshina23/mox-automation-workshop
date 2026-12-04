@@ -12,14 +12,14 @@ const layers = [
     hue: '#22d3ee',
     icon: '🧠',
     title: 'Backend',
-    items: ['Route Handlers /api/send и /api/generate', 'Секреты только в process.env на сервере', 'Таймауты и читаемые ошибки внешних API', 'Graceful fallback: шаблонный генератор без ключа LLM'],
+    items: ['Route Handlers /api/send, /api/generate, /api/claim', 'Секреты только в process.env на сервере', 'Таймауты и читаемые ошибки внешних API', 'Graceful fallback: шаблонный генератор без ключа LLM'],
     why: 'Клиент не знает о Telegram и не держит ключей: требование «секреты не в клиентском коде» закрыто архитектурно, а не дисциплиной.'
   },
   {
     hue: '#e879f9',
     icon: '🔌',
     title: 'Интеграции',
-    items: ['Telegram Bot API (sendMessage, getMe, getUpdates)', 'Gemini API — опционально, серверный вызов', 'BotFather для регистрации и ротации токена'],
+    items: ['Telegram Bot API (sendMessage, getUpdates, claim по /start)', 'GigaChat API (OAuth + RqUID, кэш токена)', 'BotFather для регистрации бота'],
     why: 'Живая доставка сообщения — доказательство рабочей интеграции. Запрос идёт с сервера Vercel, поэтому региональные блокировки не влияют на пользователей.'
   },
   {
@@ -40,7 +40,7 @@ const layers = [
     hue: '#fb4d5c',
     icon: '🧾',
     title: 'Процесс и документация',
-    items: ['AI_WORKLOG.md в репозитории', 'worklog/: скриншоты, промпты, журнал инцидентов', 'Разделы AI Workflow и Стек внутри приложения'],
+    items: ['AI_WORKLOG.md в репозитории', 'worklog/: промпты и журнал инцидентов', 'Разделы AI Workflow и Стек внутри приложения'],
     why: 'Процесс — оцениваемый артефакт: дневник ведётся по этапам с временем и инцидентами, а не пишется задним числом.'
   }
 ];
@@ -74,7 +74,7 @@ export default function StackPage() {
           <line x1="350" y1="42" x2="430" y2="42" stroke="#e879f9" strokeWidth="2" className="flow-line" />
           <line x1="350" y1="107" x2="430" y2="107" stroke="#34d399" strokeWidth="2" className="flow-line" />
           <rect x="430" y="20" width="190" height="45" rx="10" fill="#16233a" stroke="#e879f9" />
-          <text x="525" y="47" textAnchor="middle" fill="#e879f9" fontSize="12">Gemini / шаблонный fallback</text>
+          <text x="525" y="47" textAnchor="middle" fill="#e879f9" fontSize="12">GigaChat / шаблонный fallback</text>
           <rect x="430" y="85" width="190" height="45" rx="10" fill="#16233a" stroke="#34d399" />
           <text x="525" y="112" textAnchor="middle" fill="#34d399" fontSize="12">Telegram Bot API</text>
         </svg>
@@ -111,10 +111,9 @@ export default function StackPage() {
       <section className="card p-5 border-ok/40 space-y-2">
         <div className="kicker">безопасность</div>
         <p className="text-sm text-cool">
-          Токен бота и ключ LLM существуют только в .env.local локально и в Vercel Environment
-          Variables в бою. Файл исключён из git (git check-ignore), засвеченный токен отозван через
-          BotFather и заменён. Клиентский код не содержит секретов и не обращается к внешним API
-          напрямую.
+          Токен бота и ключ GigaChat существуют только в .env.local локально и в Vercel
+          Environment Variables в бою. Файл исключён из git (git check-ignore). Клиентский код
+          не содержит секретов и не обращается к внешним API напрямую.
         </p>
         <Link href="/" className="btn btn-primary inline-flex mt-2">← Вернуться в цех</Link>
       </section>
