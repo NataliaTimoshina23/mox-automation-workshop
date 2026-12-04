@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { buildScenarioFromText, generateWithGemini } from '@/lib/generateScenario';
+import { buildScenarioFromText, generateWithGigaChat, generateWithGemini } from '@/lib/generateScenario';
 
 export async function POST(request: Request) {
   let payload: { text?: string };
@@ -17,15 +17,35 @@ export async function POST(request: Request) {
     );
   }
 
-  const key = process.env.GEMINI_API_KEY;
-  if (key) {
+  const errors: string[] = [];
+
+  const gigaKey = process.env.GIGACHAT_AUTH_KEY;
+  if (gigaKey) {
     try {
-      const scenario = await generateWithGemini(text.trim(), key);
-      return NextResponse.json({ scenario, source: 'gemini' });
-    } catch {
-      // LLM недоступна — честно падаем на шаблонный генератор
+      const scenario = await generateWithGigaChat(text.trim(), gigaKey);
+      return NextResponse.json({ scenario, source: 'gigachat' });
+    } catch (e) {
+      errors.push(`gigachat: ${(e as Error).message}`);
     }
+  } else {
+    errors.push('gigachat: нет GIGACHAT_AUTH_KEY в окружении сервера');
   }
 
-  return NextResponse.json({ scenario: buildScenarioFromText(text.trim()), source: 'template' });
+  const gemKey = process.env.GEMINI_API_KEY;
+  if (gemKey) {
+    try {
+      const scenario = await generateWithGemini(text.trim(), gemKey);
+      return NextResponse.json({ scenario, source: 'gemini' });
+    } catch (e) {
+      errors.push(`gemini: ${(e as Error).message}`);
+    }
+  } else {
+    errors.push('gemini: нет GEMINI_API_KEY');
+  }
+
+  return NextResponse.json({
+    scenario: buildScenarioFromText(text.trim()),
+    source: 'template',
+    llmError: errors.join(' | ')
+  });
 }
